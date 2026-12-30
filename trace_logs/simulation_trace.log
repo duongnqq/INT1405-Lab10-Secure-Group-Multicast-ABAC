@@ -1,0 +1,67 @@
+================================================================================
+  SECURE GROUP MULTICAST & ABAC POLICY SIMULATOR (LECTURE 10 - SLIDES 36-40)
+================================================================================
+[KEY_SERVER] LKH Binary Tree Initialized (N=8 Members, Height h=3).
+[KEY_SERVER] TCP Socket Server listening on 127.0.0.1:9876
+[SETUP] Connected 7 initial members over TCP (each holds h+1 = 4 path keys; CLIENT_3 slot reserved for dynamic JOIN).
+
+--- STEP 0: HISTORICAL MULTICAST RECORDED (BEFORE CLIENT_3 JOINS) ---
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+  -> Historical packet recorded (Nonce=8a394f337488bcdfa464989f, CT_len=82B).
+
+--- STEP 1: CLIENT_3 JOINS THE GROUP (FORWARD SECRECY) ---
+[CLIENT_3] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_2] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_4] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_5] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_6] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_7] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_8] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+
+--- STEP 2: MULTICAST DISPATCH UNDER ROOT KEY K_0 ---
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+
+--- STEP 3: CLIENT_7 LEAVES THE GROUP (BACKWARD SECRECY) ---
+[CLIENT_7] Leaving Group... Executing Backward Secrecy Rekey.
+[KEY_SERVER] Generated 6 Rekey Blocks (d*h = 2*3). Revoked CLIENT_7.
+[CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_2] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_4] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_5] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_6] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_8] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_3] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+
+--- STEP 4: MULTICAST DISPATCH UNDER NEW ROOT KEY K_0_NEW ---
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+
+================================================================================
+                     VERIFICATION CHECKLIST (SLIDE 39)
+================================================================================
+[CHECKLIST ITEM 1] Departing member cannot decrypt new multicast (Backward Secrecy)
+  -> RESULT: PASSED! CLIENT_7 decryption FAILED (InvalidTag / stale K_0).
+     All 7 remaining active members decrypted K_0_New payload successfully.
+
+[CHECKLIST ITEM 2] New joining member cannot decrypt past messages (Forward Secrecy)
+  -> RESULT: PASSED! CLIENT_3 decryption FAILED (InvalidTag / no historical K_0).
+     CLIENT_3 received only freshly rotated path keys upon joining.
+
+[CHECKLIST ITEM 3] ABAC Policy Enforcement: Role Violation (Subscriber -> PUBLISH)
+[ABAC_ENGINE] Policy Evaluation DENIED -> Role violation: Client 'CLIENT_2' has role 'Subscriber', but 'Publisher' is required.
+  -> RESULT: PASSED! Key Server ABAC correctly DENIED access over TCP.
+     Reason: Role violation: Client 'CLIENT_2' has role 'Subscriber', but 'Publisher' is required.
+
+[CHECKLIST ITEM 4] ABAC Policy Enforcement: Time Violation (Publisher @ 22:30)
+[ABAC_ENGINE] Policy Evaluation DENIED -> Time boundary violation: Request time 22:30 is outside working hours (08:00 - 18:00).
+  -> RESULT: PASSED! Key Server ABAC correctly DENIED access over TCP.
+     Reason: Time boundary violation: Request time 22:30 is outside working hours (08:00 - 18:00).
+
+================================================================================
+  COMPLEXITY SUMMARY: Storage = h+1 = 4 keys/client | JOIN = 3 | LEAVE = 6
+                       ALL CHECKS PASSED (4/4 = 100%)
+================================================================================
+[KEY_SERVER] Key Server stopped.
